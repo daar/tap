@@ -3,3 +3,4 @@ lib
 *.o
 *.ppu
 fpc.cfg
+/tools/tapbless

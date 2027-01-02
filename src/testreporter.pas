@@ -157,6 +157,7 @@ end;
 procedure TTAPReporter.TestPassed(const ATestName: string; ACount: longint; AIsSubtest: boolean);
 begin
   writeln(Indent(AIsSubtest), 'ok ', ACount, ' - ', ATestName);
+  flush(output); // what is done is seen, also when the next test hangs
 end;
 
 procedure TTAPReporter.TestFailed(const ATestName: string; ACount: longint; AIsSubtest: boolean;
@@ -174,6 +175,7 @@ begin
 
     if Length(AFailures) = 1 then
     begin
+      writeln(Prefix, '    assertion: ', AFailures[0].testname);
       writeln(Prefix, '    operator: ', AFailures[0].operator_);
       writeln(Prefix, '    expected: ', AFailures[0].expected);
       writeln(Prefix, '    actual:   ', AFailures[0].got);
@@ -192,6 +194,7 @@ begin
 
     writeln(Prefix, '  ...');
   end;
+  flush(output);
 end;
 
 function TTAPReporter.Indent(AIsSubtest: boolean): string;
@@ -264,8 +267,8 @@ begin
   if Length(AFailures) = 0 then
     Msg := 'One or more subtests failed'
   else if Length(AFailures) = 1 then
-    Msg := Format('%s: expected %s, got %s',
-      [AFailures[0].operator_, AFailures[0].expected, AFailures[0].got])
+    Msg := Format('%s: %s expected %s, got %s',
+      [AFailures[0].testname, AFailures[0].operator_, AFailures[0].expected, AFailures[0].got])
   else
   begin
     Msg := '';
@@ -318,6 +321,7 @@ end;
 procedure TGitHubActionsReporter.TestPassed(const ATestName: string; ACount: longint; AIsSubtest: boolean);
 begin
   writeln('[PASS] ', ATestName);
+  flush(output);
 end;
 
 procedure TGitHubActionsReporter.TestFailed(const ATestName: string; ACount: longint; AIsSubtest: boolean;
@@ -331,8 +335,8 @@ begin
   if Length(AFailures) = 0 then
     Msg := 'One or more subtests failed'
   else if Length(AFailures) = 1 then
-    Msg := Format('%s: expected %s, got %s',
-      [AFailures[0].operator_, AFailures[0].expected, AFailures[0].got])
+    Msg := Format('%s: %s expected %s, got %s',
+      [AFailures[0].testname, AFailures[0].operator_, AFailures[0].expected, AFailures[0].got])
   else
   begin
     Msg := '';
@@ -347,6 +351,7 @@ begin
 
   // GitHub Actions annotation
   writeln('::error title=', ATestName, '::', Msg);
+  flush(output);
 end;
 
 { TMultiReporter }

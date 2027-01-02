@@ -31,6 +31,9 @@ procedure assert_true(const ATestName: string; ACondition: boolean);
 procedure assert_false(const ATestName: string; ACondition: boolean);
 procedure assert_equal_files(const ATestName, AExpectedFile, AGotFile: string);
 
+{ For units that add their own assertions: note a failure of the current test }
+procedure record_failure(const ATestName, AOperator, AExpected, AGot: string);
+
 implementation
 
 uses
@@ -86,6 +89,7 @@ var
   owns_reporter: boolean = false;
 
 procedure reset_test_state; forward;
+procedure run_proc(AProc: TTestProc); forward;
 procedure finalize_test_output; forward;
 
 {----------------------------- Reporter management -----------------------------}
@@ -245,6 +249,23 @@ begin
   SetLength(failures, 0);
 end;
 
+{ An exception is a failure of this test, the other ones still run }
+procedure run_proc(AProc: TTestProc);
+begin
+  if AProc = nil then
+  begin
+    record_failure('the test', 'registered', 'a procedure or subtests', 'nothing');
+    exit;
+  end;
+
+  try
+    AProc();
+  except
+    on E: Exception do
+      record_failure('the test', 'no exception', 'none', E.ClassName + ': ' + E.Message);
+  end;
+end;
+
 procedure finalize_test_output;
 var
   count: longint;
@@ -310,7 +331,7 @@ begin
           current_subtest := @current_test^.subtests[k];
 
           reset_test_state;
-          current_subtest^.proc;
+          run_proc(current_subtest^.proc);
           finalize_test_output;
 
           success := success and last_result;
@@ -336,7 +357,7 @@ begin
       begin
         // Run the test
         reset_test_state;
-        current_test^.proc;
+        run_proc(current_test^.proc);
         finalize_test_output;
       end;
     end;
